@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#312e81">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>운동 체크리스트</title>
+<meta name="claude:search" content="모바일용 데일리 운동 체크리스트. 수영과 매달리기는 체크, 달리기 거리와 푸시업 개수는 숫자로 매일 기록합니다. 일별 막대 그래프, 수영·매달리기 달력, 월별 추이 그래프로 통계를 보여주는 운동 기록 앱 스타일 화면입니다.">
+<style>
+:root{
+  --bg:#f3f5fb; --card:#fff; --ink:#0f172a; --muted:#64748b; --line:#e6eaf2;
+  --swim:#0ea5e9; --run:#f97316; --push:#ec4899; --hang:#22c55e; --brand:#4f46e5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif;
+  background:var(--bg);color:var(--ink);padding-top:calc(16px + env(safe-area-inset-top));padding-bottom:calc(92px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+.app{max-width:520px;margin:0 auto}
+.page{display:none;animation:fade .25s ease}
+.page.show{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- Hero ---------- */
+.hero{background:radial-gradient(120% 140% at 100% 0%,#ec4899 0%,rgba(236,72,153,0) 55%),linear-gradient(140deg,#1e1b4b 0%,#3730a3 55%,#6d28d9 100%);
+  color:#fff;padding:26px 20px 26px;margin:0 12px;border-radius:28px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;border:30px solid rgba(255,255,255,.06);right:-70px;bottom:-110px}
+.hero-top{display:flex;justify-content:space-between;align-items:center}
+.brand{font-weight:800;font-size:21px;letter-spacing:-.4px}
+.brand small{display:block;font-weight:700;font-size:11px;opacity:.7;letter-spacing:1.5px;margin-bottom:2px}
+.streak{background:rgba(255,255,255,.16);backdrop-filter:blur(8px);padding:8px 13px;border-radius:999px;font-weight:800;font-size:14px;white-space:nowrap}
+.datebar{display:flex;align-items:center;justify-content:space-between;margin-top:20px;gap:10px;position:relative;z-index:1}
+.navbtn{width:46px;height:46px;border-radius:15px;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:22px;font-weight:700;display:grid;place-items:center}
+.navbtn:active{transform:scale(.94)}
+.navbtn:disabled{opacity:.25}
+.dateTxt{text-align:center;flex:1}
+.dateTxt b{display:block;font-size:23px;letter-spacing:-.5px}
+.dateTxt button{margin-top:4px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px}
+.dateTxt .todayTag{display:inline-block;margin-top:4px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#fff;color:#4338ca}
+.ringwrap{display:flex;align-items:center;gap:16px;margin-top:18px;position:relative;z-index:1}
+.ring{width:76px;height:76px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:19px}
+.ring .num small{font-size:12px;opacity:.7}
+.ring circle{transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)}
+.ringmsg b{display:block;font-size:17px;margin-bottom:3px}
+.ringmsg span{font-size:13px;opacity:.78}
+
+/* ---------- Cards ---------- */
+.cards{margin-top:20px;padding:0 16px;display:grid;gap:14px;position:relative;z-index:2}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 8px 26px rgba(15,23,42,.07)}
+.ic{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:27px;background:var(--soft);flex:none;transition:background .25s}
+.ttl{font-weight:800;font-size:17px;letter-spacing:-.3px}
+.sub{font-size:13px;color:var(--muted);margin-top:2px;transition:color .25s}
+
+.tcard{display:flex;align-items:center;gap:14px;border:0;width:100%;text-align:left;color:var(--ink);transition:background .3s,transform .1s}
+.tcard:active{transform:scale(.985)}
+.switch{margin-left:auto;width:60px;height:36px;border-radius:999px;background:#e2e8f0;position:relative;flex:none;transition:background .25s}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.tcard.on{background:linear-gradient(135deg,var(--c) 0%,var(--c2) 100%);color:#fff;box-shadow:0 10px 26px var(--glow)}
+.tcard.on .ic{background:rgba(255,255,255,.22)}
+.tcard.on .sub{color:rgba(255,255,255,.85)}
+.tcard.on .switch{background:rgba(255,255,255,.35)}
+.tcard.on .switch::after{transform:translateX(24px)}
+.tcard.on .ic span{animation:pop .4s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+.shead{display:flex;align-items:center;gap:14px}
+.badge{margin-left:auto;font-size:12px;font-weight:800;padding:6px 10px;border-radius:999px;background:var(--soft);color:var(--c);opacity:0;transform:scale(.8);transition:all .25s}
+.scard.done .badge{opacity:1;transform:none}
+.scard.done{box-shadow:0 8px 26px rgba(15,23,42,.07),inset 0 0 0 2px var(--c)}
+.stepper{display:flex;align-items:center;gap:10px;margin:16px 0 12px}
+.sbtn{width:58px;height:58px;border-radius:19px;border:0;background:var(--soft);color:var(--c);font-size:30px;font-weight:700;flex:none;display:grid;place-items:center}
+.sbtn:active{transform:scale(.92)}
+.sval{flex:1;text-align:center;min-width:0}
+.sval input{width:100%;border:0;text-align:center;font-size:46px;font-weight:800;color:var(--ink);background:transparent;outline:none;font-variant-numeric:tabular-nums;letter-spacing:-1px;padding:0;font-family:inherit}
+.sval input::-webkit-outer-spin-button,.sval input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.sval input[type=number]{-moz-appearance:textfield}
+.sval .unit{font-size:13px;color:var(--muted);font-weight:700;margin-top:-2px}
+.chips{display:flex;gap:8px}
+.chip{flex:1;height:42px;border-radius:13px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:14px;color:var(--ink)}
+.chip:active{transform:scale(.95);background:var(--soft)}
+.chip.ghost{color:var(--muted);font-weight:700}
+
+.clearDay{display:block;margin:4px auto 0;border:0;background:none;color:var(--muted);font-size:13px;font-weight:600;padding:10px;text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Stats ---------- */
+.hero.small{padding-bottom:26px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border-radius:20px;padding:15px 15px 14px;color:#fff;position:relative;overflow:hidden}
+.tile .t{font-size:13px;font-weight:700;opacity:.9}
+.tile .v{font-size:28px;font-weight:800;letter-spacing:-.8px;margin-top:6px;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:14px;font-weight:700;opacity:.85;margin-left:2px}
+.tile .e{position:absolute;right:10px;top:8px;font-size:30px;opacity:.35}
+.chead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.chead h3{margin:0;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;letter-spacing:-.3px}
+.chead h3 i{width:10px;height:10px;border-radius:4px;display:inline-block}
+.ctip{font-size:13px;color:var(--muted);font-weight:600;text-align:right}
+.ctip b{color:var(--ink)}
+svg.chart{width:100%;height:auto;display:block;touch-action:manipulation}
+svg.chart text{font-family:inherit}
+.meter{margin-bottom:14px}
+.meter .row{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:14px;margin-bottom:7px}
+.meter .row b{font-size:22px;letter-spacing:-.5px}
+.meter .row small{color:var(--muted);font-weight:600;font-size:13px}
+.bar{height:10px;border-radius:999px;background:#eef2f7;overflow:hidden}
+.bar>div{height:100%;border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.cal .wd{font-size:11px;color:var(--muted);text-align:center;font-weight:700;padding-bottom:2px}
+.cal .wd:first-child{color:#ef4444}.cal .wd:last-child{color:#3b82f6}
+.day{aspect-ratio:1/1.05;border-radius:12px;background:#f6f8fc;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:0;color:var(--ink);padding:0}
+.day:disabled{opacity:.35}
+.day.today{box-shadow:inset 0 0 0 2px var(--brand);color:var(--brand)}
+.day.any{background:#eef2ff}
+.dots{display:flex;gap:3px;margin-top:4px;height:7px}
+.dot{width:7px;height:7px;border-radius:50%}
+.legend{display:flex;gap:14px;justify-content:center;margin-top:12px;font-size:12px;color:var(--muted);font-weight:700}
+.legend span{display:flex;align-items:center;gap:5px}
+.seg{display:flex;background:#f1f4f9;border-radius:13px;padding:4px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 0;border-radius:10px;font-weight:800;font-size:13px;color:var(--muted)}
+.seg button.act{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(15,23,42,.08)}
+.backup{display:flex;gap:10px}
+.backup button{flex:1;height:46px;border-radius:14px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:14px;color:var(--ink)}
+.note{font-size:12px;color:var(--muted);margin:10px 2px 0;line-height:1.5}
+.note.center{text-align:center;margin:0 0 6px}
+
+/* ---------- Tab bar / toast ---------- */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);padding:8px 20px calc(8px + env(safe-area-inset-bottom))}
+.tabbar .in{max-width:520px;margin:0 auto;display:flex;gap:10px}
+.tab{flex:1;height:56px;border:0;border-radius:17px;background:transparent;color:var(--muted);font-weight:800;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:all .2s}
+.tab svg{width:24px;height:24px}
+.tab.act{background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 20px rgba(79,70,229,.35)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#0f172a;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;z-index:30;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.warn{margin:12px 16px 0;padding:12px 14px;background:#fef3c7;color:#92400e;border-radius:14px;font-size:13px;font-weight:600;line-height:1.5;display:none}
+.warn.show{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ================= 기록 탭 ================= -->
+<section class="page show" id="pageLog">
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand"><small>DAILY WORKOUT</small>오늘도 한 걸음 🔥</div>
+      <div class="streak" id="streak">🔥 0일 연속</div>
+    </div>
+    <div class="datebar">
+      <button class="navbtn" id="prevDay" aria-label="이전 날">‹</button>
+      <div class="dateTxt"><b id="dateLabel">-</b><span id="dateSub"></span></div>
+      <button class="navbtn" id="nextDay" aria-label="다음 날">›</button>
+    </div>
+    <div class="ringwrap">
+      <div class="ring">
+        <svg viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/>
+          <circle id="ringArc" cx="40" cy="40" r="34" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+        </svg>
+        <div class="num"><span id="ringNum">0<small>/4</small></span></div>
+      </div>
+      <div class="ringmsg"><b id="ringTitle">-</b><span id="ringSub">-</span></div>
+    </div>
+  </header>
+  <div class="warn" id="warn">⚠️ 이 환경에서는 브라우저 저장소를 쓸 수 없어 기록이 유지되지 않아요. 파일을 다운로드한 뒤 Chrome·Safari 같은 브라우저에서 직접 열어 주세요.</div>
+
+  <div class="cards">
+    <!-- 수영 -->
+    <button class="card tcard" id="swimCard" style="--c:#0ea5e9;--c2:#6366f1;--soft:#e0f2fe;--glow:rgba(14,165,233,.35)">
+      <div class="ic"><span>🏊</span></div>
+      <div><div class="ttl">수영</div><div class="sub" id="swimSub">오늘 수영했나요?</div></div>
+      <div class="switch"></div>
+    </button>
+
+    <!-- 달리기 -->
+    <div class="card scard" id="runCard" style="--c:#f97316;--soft:#ffedd5">
+      <div class="shead">
+        <div class="ic">🏃</div>
+        <div><div class="ttl">달리기</div><div class="sub">몇 km 달렸나요?</div></div>
+        <div class="badge">✓ 완료</div>
+      </div>
+      <div class="stepper">
+        <button class="sbtn" data-run="-0.5" aria-label="0.5km 빼기">−</button>
+        <div class="sval"><input id="runInput" type="number" inputmode="decimal" step="0.1" min="0" value="0"><div class="unit">km</div></div>
+        <button class="sbtn" data-run="0.5" aria-label="0.5km 더하기">+</button>
+      </div>
+      <div class="chips">
+        <button class="chip" data-run="1">+1</button>
+        <button class="chip" data-run="3">+3</button>
+        <button class="chip" data-run="5">+5</button>
+        <button class="chip ghost" data-run="reset">초기화</button>
+      </div>
+    </div>
+
+    <!-- 푸시업 -->
+    <div class="card scard" id="pushCard" style="--c:#ec4899;--soft:#fce7f3">
+      <div class="shead">
+        <div class="ic">💪</div>
+        <div><div class="ttl">푸시업</div><div class="sub">몇 개 했나요?</div></div>
+        <div class="badge">✓ 완료</div>
+      </div>
+      <div class="stepper">
+        <button class="sbtn" data-push="-5" aria-label="5개 빼기">−</button>
+        <div class="sval"><input id="pushInput" type="number" inputmode="numeric" step="1" min="0" value="0"><div class="unit">개</div></div>
+        <button class="sbtn" data-push="5" aria-label="5개 더하기">+</button>
+      </div>
+      <div class="chips">
+        <button class="chip" data-push="10">+10</button>
+        <button class="chip" data-push="20">+20</button>
+        <button class="chip" data-push="50">+50</button>
+        <button class="chip ghost" data-push="reset">초기화</button>
+      </div>
+    </div>
+
+    <!-- 매달리기 -->
+    <button class="card tcard" id="hangCard" style="--c:#22c55e;--c2:#0d9488;--soft:#dcfce7;--glow:rgba(34,197,94,.35)">
+      <div class="ic"><span>🙌</span></div>
+      <div><div class="ttl">매달리기</div><div class="sub" id="hangSub">오늘 매달리기 했나요?</div></div>
+      <div class="switch"></div>
+    </button>
+
+    <button class="clearDay" id="clearDay">이 날 기록 모두 지우기</button>
+    <p class="note center" id="syncNote"></p>
+  </div>
+</section>
+
+<!-- ================= 통계 탭 ================= -->
+<section class="page" id="pageStats">
+  <header class="hero small">
+    <div class="hero-top">
+      <div class="brand"><small>MONTHLY REPORT</small>나의 운동 통계 📊</div>
+    </div>
+    <div class="datebar">
+      <button class="navbtn" id="prevMonth" aria-label="이전 달">‹</button>
+      <div class="dateTxt"><b id="monthLabel">-</b><span id="monthSub" style="font-size:13px;opacity:.8"></span></div>
+      <button class="navbtn" id="nextMonth" aria-label="다음 달">›</button>
+    </div>
+  </header>
+
+  <div class="cards">
+    <div class="tiles">
+      <div class="tile" style="background:linear-gradient(135deg,#fb923c,#f43f5e)"><div class="e">🏃</div><div class="t">달리기 합계</div><div class="v" id="tRun">0<small>km</small></div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)"><div class="e">💪</div><div class="t">푸시업 합계</div><div class="v" id="tPush">0<small>개</small></div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)"><div class="e">🏊</div><div class="t">수영</div><div class="v" id="tSwim">0<small>일</small></div></div>
+      <div class="tile" style="background:linear-gradient(135deg,#22c55e,#0d9488)"><div class="e">🙌</div><div class="t">매달리기</div><div class="v" id="tHang">0<small>일</small></div></div>
+    </div>
+
+    <div class="card">
+      <div class="chead"><h3><i style="background:var(--run)"></i>달리기 (km)</h3><div class="ctip" id="runTip"></div></div>
+      <div id="runChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="chead"><h3><i style="background:var(--push)"></i>푸시업 (개)</h3><div class="ctip" id="pushTip"></div></div>
+      <div id="pushChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="chead"><h3>🗓️ 수영 · 매달리기</h3></div>
+      <div class="meter">
+        <div class="row"><span>🏊 수영</span><span><b id="mSwim">0</b> <small id="mSwimOf">/ 31일</small></span></div>
+        <div class="bar"><div id="bSwim" style="background:linear-gradient(90deg,#0ea5e9,#6366f1);width:0"></div></div>
+      </div>
+      <div class="meter">
+        <div class="row"><span>🙌 매달리기</span><span><b id="mHang">0</b> <small id="mHangOf">/ 31일</small></span></div>
+        <div class="bar"><div id="bHang" style="background:linear-gradient(90deg,#22c55e,#0d9488);width:0"></div></div>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i class="dot" style="background:var(--swim)"></i>수영</span><span><i class="dot" style="background:var(--hang)"></i>매달리기</span><span>날짜를 누르면 그 날 기록으로 이동</span></div>
+    </div>
+
+    <div class="card">
+      <div class="chead"><h3>📈 월별 추이 (최근 6개월)</h3><div class="ctip" id="trendTip"></div></div>
+      <div class="seg" id="trendSeg">
+        <button data-m="run" class="act">달리기</button>
+        <button data-m="push">푸시업</button>
+        <button data-m="swim">수영</button>
+        <button data-m="hang">매달리기</button>
+      </div>
+      <div id="trendChart"></div>
+    </div>
+
+    <div class="card">
+      <div class="chead"><h3>💾 데이터 백업</h3></div>
+      <div class="backup">
+        <button id="exportBtn">내보내기</button>
+        <button id="importBtn">가져오기</button>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <p class="note" id="saveNote"></p>
+      <p class="note">브라우저 데이터를 지우거나 기기를 바꿀 때를 대비해 가끔 백업해 두세요.</p>
+    </div>
+  </div>
+</section>
+</div>
+
+<nav class="tabbar"><div class="in">
+  <button class="tab act" data-tab="pageLog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>기록
+  </button>
+  <button class="tab" data-tab="pageStats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>통계
+  </button>
+</div></nav>
+<div class="toast" id="toast">✓ 저장됨</div>
+
+<script>
+(function(){
+'use strict';
+const KEY = 'workout-checklist-v1';
+const WD = ['일','월','화','수','목','금','토'];
+const COLORS = {run:'#f97316', push:'#ec4899', swim:'#0ea5e9', hang:'#22c55e'};
+const $ = id => document.getElementById(id);
+const inClaude = !!(window.claude && typeof window.claude.use === 'function');
+
+/* ---------- 날짜 도우미 ---------- */
+const pad = n => String(n).padStart(2,'0');
+const keyOf = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const isKey = k => /^\d{4}-\d{2}-\d{2}$/.test(k);
+function today(){ const d = new Date(); d.setHours(0,0,0,0); return d; }
+const sameDay = (a,b) => keyOf(a) === keyOf(b);
+const fmtKm = v => String(Math.round(v*10)/10);
+const fmtNum = v => Number(v).toLocaleString('ko-KR');
+
+/* ---------- 데이터: 날짜별 기록 {swim,run,push,hang,t(수정시각)} ---------- */
+let db = {};
+function norm(r){ r = r || {}; return {swim:!!r.swim, run:Math.max(0, +r.run || 0), push:Math.max(0, parseInt(r.push,10) || 0), hang:!!r.hang, t:+r.t || 0}; }
+function rec(k){ return norm(db[k]); }
+function isActive(r){ return r.swim || r.hang || r.run > 0 || r.push > 0; }
+// 더 최근에 수정된 기록이 이김
+function mergeIn(src){
+  let changed = false;
+  if (!src || typeof src !== 'object') return false;
+  Object.keys(src).forEach(k => {
+    if (!isKey(k)) return;
+    const n = norm(src[k]), o = db[k];
+    if (!o || n.t > (o.t || 0)) { db[k] = n; changed = true; }
+  });
+  return changed;
+}
+
+/* ---------- 저장소 1·2: localStorage + IndexedDB (이중 저장) ---------- */
+let localOK = true;
+function loadLocal(){
+  try { const s = localStorage.getItem(KEY); if (s) mergeIn(JSON.parse(s)); }
+  catch(e){ localOK = false; }
+}
+let idbP = null;
+function idb(){
+  if (idbP) return idbP;
+  idbP = new Promise(res => {
+    try {
+      const rq = indexedDB.open('workout-checklist', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+      rq.onsuccess = () => res(rq.result);
+      rq.onerror = () => res(null);
+    } catch(e){ res(null); }
+  });
+  return idbP;
+}
+function idbPut(s){ idb().then(d => { if (!d) return; try { d.transaction('kv','readwrite').objectStore('kv').put(s, 'db'); } catch(e){} }); }
+function idbGet(){
+  return idb().then(d => d ? new Promise(res => {
+    try { const rq = d.transaction('kv').objectStore('kv').get('db'); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }
+    catch(e){ res(null); }
+  }) : null);
+}
+function saveLocal(){
+  const s = JSON.stringify(db);
+  try { localStorage.setItem(KEY, s); localOK = true; } catch(e){ localOK = false; }
+  idbPut(s);
+}
+
+/* ---------- 저장소 3: Claude 링크로 열었을 때 계정 저장(기기 간 동기화) ---------- */
+let cloud = null, cloudPath = null, syncState = 'local';
+const pending = {}, inflight = {};
+let cloudTimer = null;
+function queueCloud(k){ if (!cloud) return; pending[k] = 1; clearTimeout(cloudTimer); cloudTimer = setTimeout(flushCloud, 600); }
+function flushCloud(){
+  if (!cloud) return;
+  Object.keys(pending).forEach(k => {
+    if (inflight[k]) return;          // 같은 날짜는 한 번에 하나만 쓰기
+    delete pending[k];
+    inflight[k] = true;
+    const r = rec(k);
+    Promise.resolve(cloud.doc(cloudPath + '/' + k).set({d:k, swim:r.swim, run:r.run, push:r.push, hang:r.hang, t:r.t}))
+      .catch(() => { syncState = 'error'; renderStatus(); })
+      .then(() => { delete inflight[k]; if (pending[k]) flushCloud(); });
+  });
+}
+async function initCloud(){
+  if (!inClaude) return;
+  try {
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!d || !u) return;
+    const id = await u.id();
+    if (!id) return;
+    cloud = d; cloudPath = 'data/users/' + id;
+    syncState = 'wait'; renderStatus();
+    let first = true;
+    cloud.collection(cloudPath).onSnapshot(snap => {
+      const src = {};
+      (snap.docs || []).forEach(doc => { const v = doc.data() || {}; const k = v.d || doc.id; if (isKey(k)) src[k] = v; });
+      const changed = mergeIn(src);
+      const fresh = !(snap.metadata && snap.metadata.fromCache);
+      if (fresh) {
+        if (first) {
+          first = false;
+          // 이 기기에만 있거나 더 최신인 기록은 계정에 올림
+          Object.keys(db).forEach(k => { const c = src[k]; if (!c || (+c.t || 0) < db[k].t) queueCloud(k); });
+        }
+        syncState = 'cloud';
+      }
+      if (changed) { saveLocal(); renderAll(); } else renderStatus();
+    }, () => { syncState = 'error'; renderStatus(); });
+  } catch(e){ syncState = 'error'; renderStatus(); }
+}
+
+/* ---------- 상태 ---------- */
+let cur = today();
+let lastDay = keyOf(cur);
+let viewY = cur.getFullYear(), viewM = cur.getMonth();
+let trendMetric = 'run';
+const chartSel = {};
+
+function setRec(patch, quiet){
+  const k = keyOf(cur);
+  const r = Object.assign(rec(k), patch, {t: Date.now()});
+  db[k] = r;                 // 지운 날도 수정시각을 남겨 동기화 시 되살아나지 않게 함
+  saveLocal();
+  queueCloud(k);
+  renderLog();
+  renderStats();
+  if (!quiet) toast(localOK || cloud ? '✓ 저장됨' : '⚠️ 저장 실패');
+}
+
+/* ---------- 기록 탭 ---------- */
+function streak(){
+  const d = today();
+  if (!isActive(rec(keyOf(d)))) d.setDate(d.getDate()-1);
+  let c = 0;
+  while (isActive(rec(keyOf(d))) && c < 3650){ c++; d.setDate(d.getDate()-1); }
+  return c;
+}
+function renderLog(){
+  const t = today();
+  const r = rec(keyOf(cur));
+  $('dateLabel').textContent = (cur.getMonth()+1) + '월 ' + cur.getDate() + '일 (' + WD[cur.getDay()] + ')';
+  $('dateSub').innerHTML = sameDay(cur,t) ? '<span class="todayTag">오늘</span>' : '<button id="goToday">오늘로 이동</button>';
+  const gt = $('goToday'); if (gt) gt.onclick = () => { cur = today(); renderLog(); };
+  $('nextDay').disabled = cur >= t;
+
+  const s = streak();
+  $('streak').textContent = (s > 0 ? '🔥 ' : '✨ ') + s + '일 연속';
+
+  const done = (r.swim?1:0) + (r.run>0?1:0) + (r.push>0?1:0) + (r.hang?1:0);
+  $('ringArc').style.strokeDashoffset = 213.6 * (1 - done/4);
+  $('ringNum').innerHTML = done + '<small>/4</small>';
+  const isToday = sameDay(cur,t);
+  if (done === 4){ $('ringTitle').textContent = '완벽하게 클리어! 🎉'; $('ringSub').textContent = '4가지 운동을 모두 해냈어요'; }
+  else if (done === 0){ $('ringTitle').textContent = isToday ? '오늘의 첫 운동을 기록해요' : '기록이 없는 날이에요'; $('ringSub').textContent = '아래 항목을 눌러 체크하세요'; }
+  else { $('ringTitle').textContent = '좋아요! ' + (4-done) + '개 남았어요 💪'; $('ringSub').textContent = done + '가지 운동 완료'; }
+
+  $('swimCard').classList.toggle('on', r.swim);
+  $('swimSub').textContent = r.swim ? '수영 완료! 물개 인정 🐬' : '오늘 수영했나요?';
+  $('hangCard').classList.toggle('on', r.hang);
+  $('hangSub').textContent = r.hang ? '매달리기 완료! 악력 UP' : '오늘 매달리기 했나요?';
+
+  $('runCard').classList.toggle('done', r.run > 0);
+  $('pushCard').classList.toggle('done', r.push > 0);
+  const ri = $('runInput'), pi = $('pushInput');
+  if (document.activeElement !== ri) ri.value = fmtKm(r.run);
+  if (document.activeElement !== pi) pi.value = r.push;
+  renderStatus();
+}
+function renderStatus(){
+  const n = Object.keys(db).filter(k => isActive(rec(k))).length;
+  let msg;
+  if (syncState === 'cloud') msg = '☁️ Claude 계정에 자동 저장 중 · 기록 ' + n + '일 (다른 기기에서도 보여요)';
+  else if (syncState === 'wait') msg = '☁️ 계정과 동기화하는 중… · 기록 ' + n + '일';
+  else if (syncState === 'error') msg = '⚠️ 계정 저장에 실패해 이 브라우저에만 저장 중 · 기록 ' + n + '일';
+  else if (localOK) msg = '📱 이 브라우저에 자동 저장 중 · 기록 ' + n + '일';
+  else msg = '⚠️ 이 환경에서는 저장이 되지 않아요';
+  $('syncNote').textContent = msg;
+  $('saveNote').textContent = msg;
+  $('warn').classList.toggle('show', !localOK && !cloud);
+}
+
+/* ---------- 차트 (SVG) ---------- */
+function niceMax(v){
+  if (v <= 0) return 1;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  const n = v / p;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+}
+function barChart(el, id, vals, color, labels, showLabel, fmt, tipFn, defaultTip){
+  const W = 340, H = 180, L = 32, R = 6, T = 22, B = 24;
+  const n = vals.length, cw = (W-L-R)/n;
+  const max = niceMax(Math.max.apply(null, vals.concat([0])));
+  const y = v => T + (H-T-B) * (1 - v/max);
+  const sel = chartSel[id];
+  let s = '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img">';
+  s += '<defs><linearGradient id="g_'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+color+'"/><stop offset="1" stop-color="'+color+'" stop-opacity=".55"/></linearGradient></defs>';
+  [0, max/2, max].forEach(g => {
+    const gy = y(g);
+    s += '<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="#e8ecf3" stroke-width="1" '+(g>0?'stroke-dasharray="3 4"':'')+'/>';
+    s += '<text x="'+(L-6)+'" y="'+(gy+4)+'" text-anchor="end" font-size="10" fill="#94a3b8" font-weight="600">'+fmt(g)+'</text>';
+  });
+  const bw = Math.max(Math.min(cw*0.62, 30), 3);
+  vals.forEach((v,i) => {
+    const x = L + i*cw + (cw-bw)/2;
+    const active = sel === i;
+    if (v > 0){
+      const top = y(v);
+      const rx = Math.min(bw/2, 5);
+      s += '<path d="M'+x+','+(H-B)+' V'+(top+rx)+' Q'+x+','+top+' '+(x+rx)+','+top+' H'+(x+bw-rx)+' Q'+(x+bw)+','+top+' '+(x+bw)+','+(top+rx)+' V'+(H-B)+' Z" fill="'+(active?color:'url(#g_'+id+')')+'" '+(sel!=null&&!active?'opacity=".45"':'')+'/>';
+      if (active) s += '<text x="'+(x+bw/2)+'" y="'+(top-6)+'" text-anchor="middle" font-size="11" font-weight="800" fill="'+color+'">'+fmt(v)+'</text>';
+    } else {
+      s += '<rect x="'+x+'" y="'+(H-B-2)+'" width="'+bw+'" height="2" rx="1" fill="#e2e8f0"/>';
+    }
+    if (showLabel(i)) s += '<text x="'+(L+i*cw+cw/2)+'" y="'+(H-7)+'" text-anchor="middle" font-size="10" fill="'+(active?'#0f172a':'#94a3b8')+'" font-weight="700">'+labels[i]+'</text>';
+    s += '<rect data-i="'+i+'" x="'+(L+i*cw)+'" y="0" width="'+cw+'" height="'+H+'" fill="transparent"/>';
+  });
+  s += '</svg>';
+  el.innerHTML = s;
+  el.querySelector('svg').onclick = e => {
+    const i = e.target.getAttribute && e.target.getAttribute('data-i');
+    if (i == null) return;
+    chartSel[id] = (chartSel[id] === +i) ? null : +i;
+    renderStats();
+  };
+  return sel != null ? tipFn(sel) : defaultTip;
+}
+
+/* ---------- 통계 탭 ---------- */
+function monthDays(y,m){
+  const n = new Date(y, m+1, 0).getDate(), out = [];
+  for (let d = 1; d <= n; d++) out.push(rec(keyOf(new Date(y, m, d))));
+  return out;
+}
+function renderStats(){
+  const t = today();
+  const days = monthDays(viewY, viewM);
+  const n = days.length;
+  $('monthLabel').textContent = viewY + '년 ' + (viewM+1) + '월';
+  const isCurMonth = viewY === t.getFullYear() && viewM === t.getMonth();
+  $('nextMonth').disabled = isCurMonth || new Date(viewY, viewM+1, 1) > t;
+  $('monthSub').textContent = '운동한 날 ' + days.filter(isActive).length + '일';
+
+  const runSum = days.reduce((a,r)=>a+r.run,0);
+  const pushSum = days.reduce((a,r)=>a+r.push,0);
+  const swimN = days.filter(r=>r.swim).length;
+  const hangN = days.filter(r=>r.hang).length;
+  $('tRun').innerHTML = fmtKm(runSum) + '<small>km</small>';
+  $('tPush').innerHTML = fmtNum(pushSum) + '<small>개</small>';
+  $('tSwim').innerHTML = swimN + '<small>일</small>';
+  $('tHang').innerHTML = hangN + '<small>일</small>';
+
+  const labels = days.map((_,i)=>String(i+1));
+  const showL = i => i===0 || (i+1)%5===0;
+  const runDays = days.filter(r=>r.run>0).length;
+  $('runTip').innerHTML = barChart($('runChart'), 'run', days.map(r=>r.run), COLORS.run, labels, showL,
+    v => fmtKm(v),
+    i => (viewM+1)+'/'+(i+1)+' · <b>'+fmtKm(days[i].run)+'km</b>',
+    runDays ? '평균 <b>'+fmtKm(runSum/runDays)+'km</b>' : '막대를 눌러 확인');
+  const pushDays = days.filter(r=>r.push>0).length;
+  $('pushTip').innerHTML = barChart($('pushChart'), 'push', days.map(r=>r.push), COLORS.push, labels, showL,
+    v => fmtNum(Math.round(v)),
+    i => (viewM+1)+'/'+(i+1)+' · <b>'+fmtNum(days[i].push)+'개</b>',
+    pushDays ? '평균 <b>'+fmtNum(Math.round(pushSum/pushDays))+'개</b>' : '막대를 눌러 확인');
+
+  const base = isCurMonth ? t.getDate() : n;
+  $('mSwim').textContent = swimN + '일'; $('mSwimOf').textContent = '/ ' + base + '일';
+  $('mHang').textContent = hangN + '일'; $('mHangOf').textContent = '/ ' + base + '일';
+  $('bSwim').style.width = Math.min(100, swimN/base*100) + '%';
+  $('bHang').style.width = Math.min(100, hangN/base*100) + '%';
+
+  let c = WD.map(w=>'<div class="wd">'+w+'</div>').join('');
+  const first = new Date(viewY, viewM, 1).getDay();
+  for (let i=0;i<first;i++) c += '<div></div>';
+  days.forEach((r,i) => {
+    const d = new Date(viewY, viewM, i+1);
+    const fut = d > t;
+    c += '<button class="day'+(sameDay(d,t)?' today':'')+(isActive(r)?' any':'')+'" data-d="'+(i+1)+'"'+(fut?' disabled':'')+'>'+(i+1)+
+      '<span class="dots">'+(r.swim?'<i class="dot" style="background:var(--swim)"></i>':'')+(r.hang?'<i class="dot" style="background:var(--hang)"></i>':'')+'</span></button>';
+  });
+  $('cal').innerHTML = c;
+
+  const months = [];
+  for (let k=5;k>=0;k--){
+    const d = new Date(viewY, viewM-k, 1);
+    const md = monthDays(d.getFullYear(), d.getMonth());
+    months.push({label:(d.getMonth()+1)+'월', y:d.getFullYear(),
+      run: md.reduce((a,r)=>a+r.run,0), push: md.reduce((a,r)=>a+r.push,0),
+      swim: md.filter(r=>r.swim).length, hang: md.filter(r=>r.hang).length});
+  }
+  const unit = {run:'km', push:'개', swim:'일', hang:'일'}[trendMetric];
+  const f = trendMetric==='run' ? fmtKm : (v => fmtNum(Math.round(v)));
+  $('trendTip').innerHTML = barChart($('trendChart'), 'trend_'+trendMetric, months.map(o=>o[trendMetric]), COLORS[trendMetric],
+    months.map(o=>o.label), ()=>true, f,
+    i => months[i].y+'년 '+months[i].label+' · <b>'+f(months[i][trendMetric])+unit+'</b>',
+    '이번 달 <b>'+f(months[5][trendMetric])+unit+'</b>');
+}
+function renderAll(){ renderLog(); renderStats(); }
+
+/* ---------- 이벤트 ---------- */
+$('prevDay').onclick = () => { cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()-1); renderLog(); };
+$('nextDay').onclick = () => { if (cur < today()){ cur = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate()+1); renderLog(); } };
+$('swimCard').onclick = () => { setRec({swim: !rec(keyOf(cur)).swim}); vibrate(); };
+$('hangCard').onclick = () => { setRec({hang: !rec(keyOf(cur)).hang}); vibrate(); };
+
+document.querySelectorAll('[data-run]').forEach(b => b.onclick = () => {
+  const v = b.dataset.run, r = rec(keyOf(cur));
+  const nv = v === 'reset' ? 0 : Math.max(0, Math.min(500, Math.round((r.run + parseFloat(v))*10)/10));
+  setRec({run: nv}); vibrate();
+});
+document.querySelectorAll('[data-push]').forEach(b => b.onclick = () => {
+  const v = b.dataset.push, r = rec(keyOf(cur));
+  const nv = v === 'reset' ? 0 : Math.max(0, Math.min(100000, r.push + parseInt(v,10)));
+  setRec({push: nv}); vibrate();
+});
+
+// 숫자를 입력하는 도중에도 바로 저장 (입력 후 앱을 닫아도 남도록)
+const parseRun = s => { let v = parseFloat(String(s).replace(',','.')); if (!isFinite(v) || v < 0) v = 0; return Math.min(500, Math.round(v*10)/10); };
+const parsePush = s => { let v = parseInt(s, 10); if (!isFinite(v) || v < 0) v = 0; return Math.min(100000, v); };
+const typing = {};
+function bindInput(id, field, parse){
+  const el = $(id);
+  const commit = quiet => { clearTimeout(typing[id]); typing[id] = null; const v = parse(el.value); if (rec(keyOf(cur))[field] !== v) setRec({[field]: v}, quiet); };
+  el.addEventListener('input', () => { clearTimeout(typing[id]); typing[id] = setTimeout(() => commit(true), 300); });
+  el.addEventListener('change', () => commit(false));
+  el.addEventListener('blur', () => { if (typing[id]) commit(false); });
+  el.addEventListener('focus', () => el.select());
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+  typing['commit_' + id] = commit;
+}
+bindInput('runInput', 'run', parseRun);
+bindInput('pushInput', 'push', parsePush);
+function flushAll(){
+  ['runInput','pushInput'].forEach(id => { if (typing[id]) typing['commit_' + id](true); });
+  if (cloud) { clearTimeout(cloudTimer); flushCloud(); }
+}
+
+// 이 날 기록 지우기 (두 번 눌러 확인)
+let clearArmed = null;
+$('clearDay').onclick = () => {
+  const b = $('clearDay');
+  if (!isActive(rec(keyOf(cur)))) { toast('지울 기록이 없어요'); return; }
+  if (clearArmed) {
+    clearTimeout(clearArmed); clearArmed = null; b.textContent = '이 날 기록 모두 지우기';
+    setRec({swim:false, run:0, push:0, hang:false});
+  } else {
+    b.textContent = '한 번 더 누르면 이 날 기록이 지워져요';
+    clearArmed = setTimeout(() => { clearArmed = null; b.textContent = '이 날 기록 모두 지우기'; }, 3000);
+  }
+};
+
+$('prevMonth').onclick = () => { const d = new Date(viewY, viewM-1, 1); viewY = d.getFullYear(); viewM = d.getMonth(); clearSel(); renderStats(); };
+$('nextMonth').onclick = () => { const d = new Date(viewY, viewM+1, 1); if (d <= today()){ viewY = d.getFullYear(); viewM = d.getMonth(); clearSel(); renderStats(); } };
+function clearSel(){ Object.keys(chartSel).forEach(k => chartSel[k] = null); }
+$('cal').onclick = e => {
+  const b = e.target.closest('.day'); if (!b || b.disabled) return;
+  cur = new Date(viewY, viewM, +b.dataset.d);
+  switchTab('pageLog'); renderLog();
+};
+$('trendSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  trendMetric = b.dataset.m;
+  document.querySelectorAll('#trendSeg button').forEach(x => x.classList.toggle('act', x === b));
+  renderStats();
+};
+
+function switchTab(id){
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('show', p.id === id));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('act', t.dataset.tab === id));
+  window.scrollTo({top:0});
+  if (id === 'pageStats') renderStats();
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => switchTab(t.dataset.tab));
+
+/* 백업 */
+function exportData(){
+  const out = {};
+  Object.keys(db).forEach(k => { const r = rec(k); if (isActive(r)) out[k] = {swim:r.swim, run:r.run, push:r.push, hang:r.hang}; });
+  return JSON.stringify({app:'workout-checklist', version:2, data:out}, null, 2);
+}
+$('exportBtn').onclick = () => {
+  const json = exportData();
+  if (inClaude) {
+    // Claude 링크 화면에서는 파일 다운로드가 막혀 있어 클립보드로 복사
+    Promise.resolve().then(() => navigator.clipboard.writeText(json))
+      .then(() => toast('백업 데이터를 복사했어요'), () => toast('⚠️ 복사에 실패했어요'));
+    return;
+  }
+  const blob = new Blob([json], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'workout-backup-' + keyOf(today()) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('백업 파일을 저장했어요');
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const j = JSON.parse(rd.result);
+      const data = j && j.data ? j.data : j;
+      let cnt = 0; const now = Date.now();
+      Object.keys(data).forEach(k => {
+        if (!isKey(k)) return;
+        const v = norm(data[k]);
+        if (isActive(v)) { v.t = now; db[k] = v; queueCloud(k); cnt++; }
+      });
+      saveLocal(); renderAll();
+      toast(cnt + '일치 기록을 가져왔어요');
+    } catch(err){ toast('⚠️ 올바른 백업 파일이 아니에요'); }
+    e.target.value = '';
+  };
+  rd.readAsText(file);
+};
+
+/* 기타 */
+let tt;
+function toast(msg){ const el = $('toast'); el.textContent = msg; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(()=>el.classList.remove('show'), 1300); }
+function vibrate(){ try { navigator.vibrate && navigator.vibrate(12); } catch(e){} }
+
+/* ---------- 날짜 변경 처리: 자정이 지나면 새 날(0부터)로 전환, 이전 기록은 그대로 ---------- */
+function checkDay(){
+  const k = keyOf(today());
+  if (k === lastDay) return;
+  const wasOnToday = keyOf(cur) === lastDay;
+  lastDay = k;
+  if (wasOnToday) cur = today();
+  const t = today(); viewY = t.getFullYear(); viewM = t.getMonth();
+  clearSel(); renderAll();
+  if (wasOnToday) toast('새로운 날이에요! 오늘 기록을 시작해요 ☀️');
+}
+setInterval(checkDay, 30000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushAll(); else checkDay();
+});
+window.addEventListener('pageshow', checkDay);
+window.addEventListener('focus', checkDay);
+window.addEventListener('pagehide', flushAll);
+
+/* ---------- 시작 ---------- */
+loadLocal();
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); } catch(e){}
+renderAll();
+// localStorage가 비어 있어도 IndexedDB에 남은 기록을 되살림
+idbGet().then(s => { if (s) { try { if (mergeIn(JSON.parse(s))) { saveLocal(); renderAll(); } } catch(e){} } else if (Object.keys(db).length) idbPut(JSON.stringify(db)); });
+initCloud();
+})();
+</script>
+</body>
+</html>
